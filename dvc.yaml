@@ -1,0 +1,65 @@
+# ==============================================================================
+# DVC Reproducible Pipeline (dvc repro)
+# Chaque étape suit ses dépendances (deps), paramètres (params) et sorties (outs).
+# ==============================================================================
+stages:
+  prepare:
+    cmd: python -m housing_mlops.data --config params.yaml
+    deps:
+      - src/housing_mlops/data.py
+    params:
+      - project.random_state
+      - data
+    outs:
+      - data/raw/california_housing.csv
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - data/processed/test.csv
+    metrics:
+      - reports/data_summary.json:
+          cache: false
+
+  train:
+    cmd: python -m housing_mlops.train --config params.yaml
+    deps:
+      - data/processed/train.csv
+      - data/processed/val.csv
+      - src/housing_mlops/features.py
+      - src/housing_mlops/model.py
+      - src/housing_mlops/train.py
+    params:
+      - project.random_state
+      - features
+      - model
+    outs:
+      - models/preprocessor.joblib
+      - models/mlp_model.joblib
+      - models/model_metadata.json
+      - reports/training_history.json
+
+  evaluate:
+    cmd: python -m housing_mlops.evaluate --config params.yaml
+    deps:
+      - data/processed/test.csv
+      - models/preprocessor.joblib
+      - models/mlp_model.joblib
+      - src/housing_mlops/evaluate.py
+    params:
+      - evaluation
+    metrics:
+      - reports/evaluation_report.json:
+          cache: false
+
+  drift:
+    cmd: python -m housing_mlops.monitoring --config params.yaml
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - src/housing_mlops/monitoring.py
+    params:
+      - monitoring
+    metrics:
+      - reports/drift_report.json:
+          cache: false
+    outs:
+      - reports/drift_report.html

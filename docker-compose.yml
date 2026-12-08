@@ -1,0 +1,44 @@
+services:
+  # 1. FastAPI Inference API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: housing-mlops-api
+    ports:
+      - "8000:8000"
+    environment:
+      - HOUSING_MODEL_DIR=/app/models
+      - HOUSING_CONFIG_PATH=/app/params.yaml
+    volumes:
+      - ./models:/app/models:ro
+    restart: unless-stopped
+
+  # 2. MLflow Tracking Server UI
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:latest
+    container_name: housing-mlops-mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow.db:/mlflow/mlflow.db
+      - ./mlruns:/mlflow/mlruns
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/mlruns
+    restart: unless-stopped
+
+  # 3. Prometheus Metrics Scraper
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: housing-mlops-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
+    restart: unless-stopped

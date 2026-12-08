@@ -1,0 +1,82 @@
+# ==============================================================================
+# Configuration centralisée du projet MLOps California Housing
+# Aucune valeur métier ou hyperparamètre ne doit être codé en dur dans src/.
+# ==============================================================================
+
+project:
+  name: "california-housing-mlops"
+  random_state: 42
+
+paths:
+  raw_data: "data/raw/california_housing.csv"
+  train_data: "data/processed/train.csv"
+  val_data: "data/processed/val.csv"
+  test_data: "data/processed/test.csv"
+  model_dir: "models"
+  reports_dir: "reports"
+
+data:
+  target_col: "MedHouseVal"
+  test_size: 0.20
+  val_size: 0.20  # 20% du train_full (soit 16% du dataset total)
+  # Plages de validation métier (Data Quality Gate)
+  bounds:
+    MedInc: [0.0, 50.0]
+    HouseAge: [0.0, 150.0]
+    AveRooms: [0.1, 300.0]
+    AveBedrms: [0.1, 100.0]
+    Population: [1.0, 100000.0]
+    AveOccup: [0.1, 2000.0]
+    Latitude: [32.0, 42.5]
+    Longitude: [-125.0, -113.5]
+    MedHouseVal: [0.01, 10.0]
+
+features:
+  skew_threshold: 1.0
+  cities:
+    san_francisco: [37.77, -122.41]
+    los_angeles: [34.05, -118.24]
+
+model:
+  # Meilleure architecture identifiée lors du Lab 1 (section 15)
+  architecture:
+    n_hidden: 4
+    n_neurons: 128
+    dropout_rate: 0.0
+    l2_lambda: 0.0001
+  training:
+    optimizer: "RMSProp"     # "Adam" ou "RMSProp"
+    learning_rate: 0.001
+    loss: "huber"            # "huber", "mse", "mae"
+    huber_delta: 1.0
+    batch_size: 128
+    epochs: 150
+    early_stopping_patience: 20
+    lr_scheduler_factor: 0.5
+    lr_scheduler_patience: 5
+    min_lr: 0.000001
+  weighted_training:
+    enabled: false           # Optionnel : sur-pondérer le dernier quantile de prix (alpha=3.0)
+    n_quantiles: 5
+    rich_weight_alpha: 3.0
+  cross_validation:
+    enabled: false           # Mettre true pour lancer la 5-Fold CV complète (leak-free!)
+    n_splits: 5
+
+evaluation:
+  # Quality Gates : le pipeline échoue si le modèle est sous ces seuils
+  max_rmse: 0.52
+  max_mae: 0.35
+  min_r2: 0.79
+  residual_quantiles: 5
+
+mlflow:
+  tracking_uri: "sqlite:///mlflow.db"
+  experiment_name: "california-housing-mlp"
+  registered_model_name: "CaliforniaHousingMLP"
+
+monitoring:
+  ks_pvalue_threshold: 0.01
+  psi_warning_threshold: 0.10
+  psi_alert_threshold: 0.20
+  drifted_features_alert_ratio: 0.30
