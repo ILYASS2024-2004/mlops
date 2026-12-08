@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>California Housing — Prédiction Immobilière MLOps</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #121c30;
+      --surface-2: #182540;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 0.25rem;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .pill:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f59e0b;
+      display: inline-block;
+    }
+
+    .status-dot.ok { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-dot.err { background: var(--danger); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(18, 28, 48, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      font-weight: 650;
+      margin-bottom: 0.35rem;
+    }
+
+    .card-subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .preset-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.8rem;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      color: #e2e8f0;
+    }
+
+    .field small {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1628;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    .submit-btn {
+      width: 100%;
+      margin-top: 1.35rem;
+      padding: 0.85rem 1.2rem;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .submit-btn:hover { opacity: 0.94; transform: translateY(-1px); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .result-box {
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.12), rgba(99, 102, 241, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 12px;
+      padding: 1.4rem;
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .result-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .price-main {
+      font-size: 2.45rem;
+      font-weight: 800;
+      margin: 0.4rem 0;
+      background: linear-gradient(135deg, #ffffff 10%, #7dd3fc 90%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .price-sub {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+
+    .error-box {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.7rem;
+      margin-top: 0.85rem;
+    }
+
+    .metric-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 0.6rem;
+      text-align: center;
+    }
+
+    .metric-item .k {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-item .v {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+      color: #f8fafc;
+    }
+
+    .meta-list {
+      margin-top: 1rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .meta-list code {
+      color: #7dd3fc;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 0.12rem 0.4rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>🏠 California Housing — Estimation Immobilière</h1>
+        <p>Application MLOps propulsée par MLP (4×128, Huber) • Pipeline sans Data Leakage • FastAPI + MLflow + Docker</p>
+      </div>
+      <div class="nav-links">
+        <span class="pill" id="health-pill">
+          <span class="status-dot" id="health-dot"></span>
+          <span id="health-text">Vérification API...</span>
+        </span>
+        <a class="pill" href="/docs" target="_blank">📄 Swagger API</a>
+        <a class="pill" href="/metrics" target="_blank">📈 Prometheus</a>
+        <a class="pill" href="http://localhost:5000" target="_blank">🧪 MLflow UI</a>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Formulaire utilisateur -->
+      <section class="card">
+        <h2>Caractéristiques du quartier californien</h2>
+        <p class="card-subtitle">
+          Choisis un exemple rapide ou ajuste les 8 paramètres pour estimer le prix médian d’un logement.
+        </p>
+
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="applyPreset('sf')">🌉 San Francisco (Bay Area)</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('la')">🌴 Los Angeles (Côte)</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('valley')">🌾 Vallée Centrale (Abordable)</button>
+        </div>
+
+        <form id="predict-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="MedInc">Revenu médian (MedInc)</label>
+              <small>En dizaines de milliers de $ (ex. 8.3 = 83 000 $)</small>
+              <input id="MedInc" name="MedInc" type="number" step="0.0001" min="0.01" max="50" value="8.3252" required />
+            </div>
+
+            <div class="field">
+              <label for="HouseAge">Âge médian des maisons (HouseAge)</label>
+              <small>En années (0 à 150)</small>
+              <input id="HouseAge" name="HouseAge" type="number" step="1" min="0" max="150" value="41" required />
+            </div>
+
+            <div class="field">
+              <label for="AveRooms">Pièces moyennes / logement (AveRooms)</label>
+              <small>Nombre total moyen de pièces</small>
+              <input id="AveRooms" name="AveRooms" type="number" step="0.01" min="0.2" max="300" value="6.98" required />
+            </div>
+
+            <div class="field">
+              <label for="AveBedrms">Chambres moyennes / logement (AveBedrms)</label>
+              <small>Nombre moyen de chambres à coucher</small>
+              <input id="AveBedrms" name="AveBedrms" type="number" step="0.01" min="0.2" max="100" value="1.02" required />
+            </div>
+
+            <div class="field">
+              <label for="Population">Population du district (Population)</label>
+              <small>Nombre total d’habitants</small>
+              <input id="Population" name="Population" type="number" step="1" min="1" max="100000" value="322" required />
+            </div>
+
+            <div class="field">
+              <label for="AveOccup">Occupants / logement (AveOccup)</label>
+              <small>Taille moyenne des ménages</small>
+              <input id="AveOccup" name="AveOccup" type="number" step="0.01" min="0.2" max="2000" value="2.56" required />
+            </div>
+
+            <div class="field">
+              <label for="Latitude">Latitude GPS</label>
+              <small>Californie : entre 32.0 et 42.5</small>
+              <input id="Latitude" name="Latitude" type="number" step="0.01" min="32.0" max="42.5" value="37.88" required />
+            </div>
+
+            <div class="field">
+              <label for="Longitude">Longitude GPS</label>
+              <small>Californie : entre -125.0 et -113.5</small>
+              <input id="Longitude" name="Longitude" type="number" step="0.01" min="-125.0" max="-113.5" value="-122.23" required />
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn" id="submit-btn">
+            🔮 Estimer le prix médian
+          </button>
+        </form>
+      </section>
+
+      <!-- Résultat + Infos Modèle -->
+      <aside class="card">
+        <h2>Résultat de la prédiction</h2>
+        <p class="card-subtitle">Inférence temps réel via <code>POST /predict</code></p>
+
+        <div class="error-box" id="error-box"></div>
+
+        <div class="result-box">
+          <div class="result-label">Prix médian estimé</div>
+          <div class="price-main" id="price-usd">—</div>
+          <div class="price-sub" id="price-raw">Clique sur « Estimer le prix médian » pour lancer le modèle</div>
+        </div>
+
+        <h2 style="font-size: 1rem; margin-top: 1.2rem;">Performances du modèle actif (Test set)</h2>
+        <div class="metrics-grid">
+          <div class="metric-item">
+            <div class="k">R² Score</div>
+            <div class="v" id="metric-r2">—</div>
+          </div>
+          <div class="metric-item">
+            <div class="k">MAE</div>
+            <div class="v" id="metric-mae">—</div>
+          </div>
+          <div class="metric-item">
+            <div class="k">RMSE</div>
+            <div class="v" id="metric-rmse">—</div>
+          </div>
+        </div>
+
+        <div class="meta-list">
+          <div>Modèle : <code id="meta-model">—</code></div>
+          <div>MLflow Run ID : <code id="meta-run">—</code></div>
+          <div>Latence API : <code id="meta-latency">—</code></div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      California Housing MLOps • FastAPI + Scikit-Learn Pipeline + MLflow + Prometheus + Docker
+    </footer>
+  </div>
+
+  <script>
+    const PRESETS = {
+      sf: {
+        MedInc: 8.3252, HouseAge: 41, AveRooms: 6.98, AveBedrms: 1.02,
+        Population: 322, AveOccup: 2.56, Latitude: 37.88, Longitude: -122.23
+      },
+      la: {
+        MedInc: 5.2, HouseAge: 28, AveRooms: 5.6, AveBedrms: 1.08,
+        Population: 1450, AveOccup: 2.8, Latitude: 34.05, Longitude: -118.24
+      },
+      valley: {
+        MedInc: 2.1, HouseAge: 22, AveRooms: 4.8, AveBedrms: 1.1,
+        Population: 1800, AveOccup: 3.4, Latitude: 36.74, Longitude: -119.78
+      }
+    };
+
+    function applyPreset(key) {
+      const data = PRESETS[key];
+      if (!data) return;
+      for (const [k, v] of Object.entries(data)) {
+        const input = document.getElementById(k);
+        if (input) input.value = v;
+      }
+      runPrediction();
+    }
+
+    async function loadHealthAndModelInfo() {
+      const dot = document.getElementById("health-dot");
+      const text = document.getElementById("health-text");
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        if (data.model_loaded) {
+          dot.classList.add("ok");
+          text.textContent = "Modèle en ligne";
+        } else {
+          dot.classList.add("err");
+          text.textContent = "Modèle non chargé";
+        }
+      } catch {
+        dot.classList.add("err");
+        text.textContent = "API hors ligne";
+      }
+
+      try {
+        const infoRes = await fetch("/model-info");
+        if (!infoRes.ok) return;
+        const { metadata } = await infoRes.json();
+        document.getElementById("meta-model").textContent = metadata.model_name || "HousingMLP";
+        const runId = metadata.mlflow_run_id || "local";
+        document.getElementById("meta-run").textContent = runId.slice(0, 12) + (runId.length > 12 ? "…" : "");
+        if (metadata.test_metrics) {
+          document.getElementById("metric-r2").textContent = metadata.test_metrics.R2.toFixed(4);
+          document.getElementById("metric-mae").textContent = metadata.test_metrics.MAE.toFixed(4);
+          document.getElementById("metric-rmse").textContent = metadata.test_metrics.RMSE.toFixed(4);
+        }
+      } catch {
+        // Ignore if metadata not loaded
+      }
+    }
+
+    async function runPrediction() {
+      const btn = document.getElementById("submit-btn");
+      const errBox = document.getElementById("error-box");
+      errBox.style.display = "none";
+      btn.disabled = true;
+      btn.textContent = "Calcul en cours...";
+
+      const payload = {
+        MedInc: parseFloat(document.getElementById("MedInc").value),
+        HouseAge: parseFloat(document.getElementById("HouseAge").value),
+        AveRooms: parseFloat(document.getElementById("AveRooms").value),
+        AveBedrms: parseFloat(document.getElementById("AveBedrms").value),
+        Population: parseFloat(document.getElementById("Population").value),
+        AveOccup: parseFloat(document.getElementById("AveOccup").value),
+        Latitude: parseFloat(document.getElementById("Latitude").value),
+        Longitude: parseFloat(document.getElementById("Longitude").value),
+      };
+
+      const t0 = performance.now();
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const elapsed = (performance.now() - t0).toFixed(1);
+        const body = await res.json();
+
+        if (!res.ok) {
+          const detail = Array.isArray(body.detail)
+            ? body.detail.map(d => `${d.loc.slice(-1)[0]}: ${d.msg}`).join(" | ")
+            : (body.detail || "Erreur de validation");
+          throw new Error(detail);
+        }
+
+        const usdFormatted = new Intl.NumberFormat("fr-FR", {
+          style: "currency",
+          currency: "USD",
+          maximumFractionDigits: 0,
+        }).format(body.predicted_price_usd);
+
+        document.getElementById("price-usd").textContent = usdFormatted;
+        document.getElementById("price-raw").textContent =
+          `Valeur brute dataset : ${body.predicted_med_house_val.toFixed(4)} (× 100 000 $)`;
+        document.getElementById("meta-latency").textContent = `${elapsed} ms`;
+      } catch (err) {
+        errBox.textContent = `Erreur : ${err.message}`;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔮 Estimer le prix médian";
+      }
+    }
+
+    document.getElementById("predict-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runPrediction();
+    });
+
+    loadHealthAndModelInfo().then(() => runPrediction());
+  </script>
+</body>
+</html>

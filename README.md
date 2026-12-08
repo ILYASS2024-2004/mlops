@@ -273,8 +273,9 @@ Lance le serveur API :
 uvicorn housing_mlops.api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-#### 🖥️ Tester facilement sans ligne de commande (Swagger UI)
-Ouvre **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** dans ton navigateur : FastAPI génère automatiquement une interface interactive avec un exemple déjà pré-rempli ! Clique sur `POST /predict` → `Try it out` → `Execute`.
+#### 🖥️ Utiliser l’interface Web ou Swagger UI
+- **Interface utilisateur (Application de prédiction)** : ouvre **[http://127.0.0.1:8000/](http://127.0.0.1:8000/)** dans ton navigateur (formulaire interactif en français, exemples San Francisco / Los Angeles / Vallée Centrale, affichage du prix estimé en `$` et métriques du modèle).
+- **Documentation API interactive (Swagger UI)** : ouvre **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)** pour tester directement les appels JSON (`POST /predict` → `Try it out` → `Execute`).
 
 #### 💻 Tester en ligne de commande
 

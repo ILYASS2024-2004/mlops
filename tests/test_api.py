@@ -20,6 +20,15 @@ VALID_PAYLOAD = {
 }
 
 
+def test_root_serves_web_ui(trained_model_dir: Path) -> None:
+    app = create_app(model_dir=trained_model_dir)
+    with TestClient(app) as client:
+        resp = client.get("/")
+        assert resp.status_code == 200
+        assert "text/html" in resp.headers["content-type"]
+        assert "California Housing" in resp.text
+
+
 def test_health_and_model_info(trained_model_dir: Path) -> None:
     app = create_app(model_dir=trained_model_dir)
     with TestClient(app) as client:

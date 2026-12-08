@@ -14,12 +14,14 @@ WORKDIR /app
 # Create non-root user for security best practices
 RUN adduser --disabled-password --gecos "" appuser
 
-COPY pyproject.toml requirements.txt params.yaml ./
-COPY src/ ./src/
-
-# Install lightweight dependencies & application package
+# Install dependencies first for optimal Docker layer caching
+COPY requirements.txt ./
 RUN pip install --upgrade pip && \
-    pip install .
+    pip install -r requirements.txt
+
+COPY pyproject.toml params.yaml ./
+COPY src/ ./src/
+RUN pip install --no-deps .
 
 # Copy trained model artifacts if present (or mount volume via docker-compose)
 COPY models/ ./models/

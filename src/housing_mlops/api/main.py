@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import HTMLResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 from housing_mlops import __version__
@@ -76,6 +77,14 @@ def create_app(model_dir: str | Path | None = None) -> FastAPI:
                 detail="Model artifacts are not loaded. Run the training pipeline first.",
             )
         return predictor
+
+    index_html_path = Path(__file__).parent / "static" / "index.html"
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def home() -> HTMLResponse:
+        if not index_html_path.exists():
+            raise HTTPException(status_code=404, detail="Web UI file not found.")
+        return HTMLResponse(content=index_html_path.read_text(encoding="utf-8"))
 
     @app.get("/health", response_model=HealthResponse, tags=["System"])
     def health() -> HealthResponse:
